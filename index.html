@@ -147,7 +147,7 @@ footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top" aria-label="Drivix"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 4h12a16 16 0 0 1 0 32H8z" fill="#fff"/><path d="M14 33 19 7" stroke="#1d2125" stroke-width="5"/><path d="M16.6 26l.8-4M18 19l.8-4M19.4 12l.4-2" stroke="#ff5a1f" stroke-width="1.6"/></svg>Drivix</a>
-  <nav aria-label="الأقسام الرئيسية"><a href="#cats">الأقسام</a><a href="#shop">المنتجات</a><a href="#how">إزاي تطلب</a><a href="#ship">الشحن</a></nav>
+  <nav aria-label="الأقسام الرئيسية"><a href="#cats">الأقسام</a><a href="#shop">المنتجات</a><a href="#how">إزاي تطلب</a></nav>
   <button class="cartbtn" id="openCart" aria-label="سلة الطلب">السلة <b id="cc">0</b></button>
 </div></header>
 
@@ -204,16 +204,12 @@ footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;
   <h2>إزاي تطلب؟</h2>
   <div class="how">
     <div class="step"><b>1</b><h3>اختار منتجاتك</h3><p>دوس «أضف للسلة» على كل صنف عايزه، وحدد الكمية.</p></div>
-    <div class="step"><b>2</b><h3>حدد المحافظة</h3><p>افتح السلة واختار محافظتك، وهتشوف سعر الشحن والإجمالي على طول.</p></div>
-    <div class="step"><b>3</b><h3>ابعت على واتساب</h3><p>الطلب بيتبعت لنا جاهز في رسالة، ونأكد معاك المقاس والعنوان وميعاد التوصيل.</p></div>
+    <div class="step"><b>2</b><h3>حدد المحافظة</h3><p>افتح السلة واختار محافظتك، وهيظهرلك سعر الشحن لمنطقتك والإجمالي على طول.</p></div>
+    <div class="step"><b>3</b><h3>ابعت على واتساب</h3><p>الطلب بيتبعت لنا جاهز في رسالة، ونأكد معاك المقاس والعنوان وميعاد التوصيل. الشحن مع بوسطة أو مندوب خاص، والدفع عند الاستلام.</p></div>
   </div>
 </div></section>
 
-<section class="band" id="ship" style="padding-top:0"><div class="wrap">
-  <h2>أسعار الشحن</h2>
-  <p class="sub">بنشحن مع بوسطة أو مندوب خاص. والدفع عند الاستلام.</p>
-  <div class="ship" id="shipList"></div>
-</div></section>
+
 
 <footer class="band"><div class="wrap">
   <a class="logo" href="#top" style="color:#fff">Drivix</a>
@@ -264,8 +260,7 @@ const minP = c => Math.min(...D.P.filter(p => p[1] === c).map(p => p[4]));
 const cnt = c => D.P.filter(p => p[1] === c).length;
 $('catGrid').innerHTML = D.C.map(c => `<button class="cat" data-c="${c[0]}"><img loading="lazy" src="${esc(c[2][0][0])}" alt=""><span><strong>${esc(c[1])}</strong><small>${cnt(c[0]).toLocaleString('ar-EG')} صنف · يبدأ من ${fmt(minP(c[0]))}</small></span></button>`).join('');
 $('chips').innerHTML = `<button class="chip" data-c="" aria-pressed="true">الكل</button>` + D.C.map(c => `<button class="chip" data-c="${c[0]}" aria-pressed="false">${esc(c[1])}</button>`).join('');
-$('shipList').innerHTML = D.S.map(s => `<div><span>${esc(s[0])}</span><span>${fmt(s[1])}</span></div>`).join('');
-$('gov').innerHTML = `<option value="">اختار المحافظة</option>` + D.S.map((s, i) => `<option value="${i}">${esc(s[0])} — ${fmt(s[1])}</option>`).join('');
+$('gov').innerHTML = `<option value="">اختار المحافظة</option>` + D.S.map((s, i) => `<option value="${i}">${esc(s[0])}</option>`).join('');
 
 const words = t => norm(t).split(' ').filter(w => w.length > 1);
 const G = [], GI = {};
