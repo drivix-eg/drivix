@@ -391,13 +391,14 @@ $('send').addEventListener('click', async () => {
   const b = $('send'); b.disabled = true; b.textContent = 'جاري إرسال الطلب…';
   try {
     const r = await fetch(ORDER_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(order)});
-    const res = await r.json();
+    const txt = await r.text(); let res;
+    try { res = JSON.parse(txt); } catch (x) { throw new Error('رد غير متوقع ' + r.status); }
     if (!res.ok) throw new Error(res.error || 'fail');
     cart = {}; cartUI(); render();
     $('lines').innerHTML = `<div class="done"><div class="ok">✓</div><h3>تم استلام طلبك</h3><span>رقم الطلب</span><b></b><p class="note">هنكلمك قريب على ${esc(order.phone)} عشان نأكد الطلب وميعاد التوصيل.</p></div>`;
     $('lines').querySelector('.done b').textContent = res.id;
   } catch (err) {
-    toast('حصلت مشكلة في إرسال الطلب، جرّب تاني بعد شوية');
+    toast('حصلت مشكلة في إرسال الطلب، جرّب تاني بعد شوية (' + String(err && err.message || err).slice(0, 80) + ')');
   } finally { b.disabled = false; b.textContent = 'تأكيد الطلب'; }
 });
 $('q').addEventListener('input', () => { page = 1; render(); });
