@@ -140,6 +140,8 @@ footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;
 .sum{display:flex;justify-content:space-between}.sum.tot{font:700 19px "Readex Pro",sans-serif}
 .wa{background:#1fa855;color:#fff;width:100%}
 .note{font-size:13px;color:var(--mute);margin:0}
+.err{margin:0;color:#d92d20;font-size:14px;font-weight:600}
+.df .bad{border-color:#d92d20;box-shadow:0 0 0 2px #d92d2033}
 .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);background:var(--road);color:#fff;padding:12px 18px;border-radius:12px;z-index:60;opacity:0;transition:.25s;max-width:90vw}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -221,9 +223,11 @@ footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;
   <div class="dh"><h3>سلة الطلب</h3><button class="x" id="closeCart" aria-label="إغلاق">×</button></div>
   <div class="lines" id="lines"></div>
   <div class="df">
-    <label>المحافظة<select id="gov"></select></label>
-    <label>الاسم<input id="nm" autocomplete="name" placeholder="اختياري"></label>
-    <label>العنوان<input id="ad" autocomplete="street-address" placeholder="اختياري"></label>
+    <label>الاسم *<input id="nm" autocomplete="name" placeholder="الاسم بالكامل" required></label>
+    <label>رقم الموبايل *<input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr" required></label>
+    <label>المحافظة *<select id="gov" required></select></label>
+    <label>العنوان بالتفصيل *<input id="ad" autocomplete="street-address" placeholder="المنطقة، الشارع، رقم العمارة، علامة مميزة" required></label>
+    <p class="err" id="err" role="alert" hidden></p>
     <div class="sum"><span>المنتجات</span><span id="sSub">0 ج</span></div>
     <div class="sum"><span>الشحن</span><span id="sShip">—</span></div>
     <div class="sum tot"><span>الإجمالي</span><span id="sTot">0 ج</span></div>
@@ -350,7 +354,7 @@ function cartUI() {
   const sub = ids.reduce((a, k) => a + BY[k][4] * cart[k], 0);
   const g = $('gov').value, sh = g !== '' && ids.length ? D.S[g][1] : 0;
   $('sSub').textContent = fmt(sub); $('sShip').textContent = g !== '' ? fmt(sh) : '—'; $('sTot').textContent = fmt(sub + sh);
-  const msg = ['السلام عليكم، عايز أطلب من Drivix:', ...ids.map(k => `• ${BY[k][3]} (كود ${k}) × ${cart[k]} = ${BY[k][4] * cart[k]} ج`), `المنتجات: ${sub} ج`, g !== '' ? `الشحن (${D.S[g][0]}): ${sh} ج` : '', `الإجمالي: ${sub + sh} ج`, $('nm').value ? 'الاسم: ' + $('nm').value : '', $('ad').value ? 'العنوان: ' + $('ad').value : ''].filter(Boolean).join('\n');
+  const msg = ['السلام عليكم، عايز أطلب من Drivix:', ...ids.map(k => `• ${BY[k][3]} (كود ${k}) × ${cart[k]} = ${BY[k][4] * cart[k]} ج`), `المنتجات: ${sub} ج`, g !== '' ? `الشحن (${D.S[g][0]}): ${sh} ج` : '', `الإجمالي: ${sub + sh} ج`, 'الاسم: ' + $('nm').value.trim(), 'الموبايل: ' + $('ph').value.trim(), 'العنوان: ' + $('ad').value.trim()].filter(Boolean).join('\n');
   $('send').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
   save();
 }
@@ -366,13 +370,25 @@ document.addEventListener('click', e => {
   const r = e.target.closest('[data-rm]');
   if (r) { delete cart[r.dataset.rm]; cartUI(); render(); }
 });
+function check() {
+  const bad = [];
+  if ($('nm').value.trim().length < 3) bad.push(['nm', 'اكتب الاسم']);
+  if (!/^01[0125]\d{8}$/.test($('ph').value.replace(/\D/g, '').replace(/^20/, '0'))) bad.push(['ph', 'اكتب رقم موبايل صحيح (11 رقم)']);
+  if ($('gov').value === '') bad.push(['gov', 'اختار المحافظة']);
+  if ($('ad').value.trim().length < 8) bad.push(['ad', 'اكتب العنوان بالتفصيل']);
+  ['nm', 'ph', 'gov', 'ad'].forEach(k => $(k).classList.toggle('bad', bad.some(b => b[0] === k)));
+  $('err').hidden = !bad.length; $('err').textContent = bad.map(b => b[1]).join(' · ');
+  if (bad.length) $(bad[0][0]).focus();
+  return !bad.length;
+}
 $('send').addEventListener('click', e => {
   if (!Object.keys(cart).length) { e.preventDefault(); toast('ضيف منتج واحد على الأقل'); return; }
+  if (!check()) { e.preventDefault(); return; }
   if (!WA) { e.preventDefault(); toast('رقم الواتساب لسه متضافش للموقع'); }
 });
 $('q').addEventListener('input', () => { page = 1; render(); });
 $('more').addEventListener('click', () => { page++; render(); });
-['gov', 'nm', 'ad'].forEach(i => $(i).addEventListener('input', cartUI));
+['gov', 'nm', 'ph', 'ad'].forEach(i => $(i).addEventListener('input', () => { $(i).classList.remove('bad'); cartUI(); }));
 $('openCart').addEventListener('click', () => openCart(true));
 $('closeCart').addEventListener('click', () => openCart(false));
 $('ov').addEventListener('click', () => openCart(false));
