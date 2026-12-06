@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Drivix · لوحة التحكم</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--card:#141416;--ink:#f3f4f5;--mute:#9aa1a8;--line:#ffffff1a;--sig:#ff5a1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{background:#1c1c20;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%}
+textarea{resize:vertical;min-height:60px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--sig);outline-offset:0}
+.btn{border:0;border-radius:12px;min-height:42px;padding:0 18px;font-weight:600;background:#25252a}
+.btn.p{background:var(--sig);color:#fff}.btn.d{background:#3a1512;color:#ff9b8a}
+.btn:disabled{opacity:.5;cursor:wait}
+.login{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;display:grid;gap:14px}
+.login h1{margin:0;font-size:24px}
+.err{color:#ff8a7a;margin:0;min-height:1.2em}
+header{position:sticky;top:0;z-index:5;background:#0b0b0cee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;padding:10px 16px;flex-wrap:wrap}
+header b{font-size:18px;margin-inline-end:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;border-radius:10px;padding:8px 14px;color:var(--mute)}
+nav button[aria-current]{background:#ffffff14;color:#fff;box-shadow:inset 0 -3px 0 var(--sig)}
+.dirty{color:#ffcf5a;font-size:13px}
+main{padding:16px;max-width:1400px;margin:0 auto}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.bar>input{flex:1 1 240px;width:auto}.bar>select{width:auto;min-width:180px}
+.note{color:var(--mute);font-size:13px;margin:0 0 12px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:1100px}
+th,td{padding:6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{background:#17171a;font-weight:600;font-size:13px;color:var(--mute);position:sticky;top:0}
+td input,td select{min-height:36px;padding:5px 8px}
+td.c{white-space:nowrap;color:var(--mute);font-size:13px;padding-top:14px}
+td select[multiple]{height:72px}
+.x{background:transparent;border:1px solid #ff8a7a55;color:#ff8a7a;border-radius:8px;min-height:34px;padding:0 10px}
+.pg{display:flex;gap:8px;justify-content:center;margin:14px 0;align-items:center}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f7a4a;color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:9}
+.toast.on{opacity:1}.toast.bad{background:#a12a1c}
+.txt{display:grid;gap:10px}
+.tr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:120px 1fr 1fr;gap:10px}
+.tr code{color:var(--mute);font-size:12px;padding-top:10px}
+@media(max-width:700px){.tr{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form class="login" id="login">
+  <h1>Drivix · لوحة التحكم</h1>
+  <label>الإيميل<input id="em" type="email" autocomplete="username" required dir="ltr"></label>
+  <label>الباسورد<input id="pw" type="password" autocomplete="current-password" required dir="ltr"></label>
+  <button class="btn p" id="lb">دخول</button>
+  <p class="err" id="le"></p>
+</form>
+
+<div id="app" hidden>
+<header>
+  <b>Drivix · لوحة التحكم</b>
+  <nav id="tabs"><button data-t="prod" aria-current="page">الأصناف</button><button data-t="cats">الأقسام</button><button data-t="ship">الشحن</button><button data-t="txt">كلام الموقع</button></nav>
+  <span class="dirty" id="dirty" hidden>● فيه تعديلات لسه ماتنشرتش</span>
+  <button class="btn p" id="save">حفظ ونشر على الموقع</button>
+  <a class="btn" href="./" target="_blank" style="display:inline-grid;place-items:center;text-decoration:none">فتح الموقع</a>
+  <button class="btn" id="out">خروج</button>
+</header>
+<main>
+  <section id="prod">
+    <div class="bar">
+      <input id="q" type="search" placeholder="دوّر باسم الصنف أو الكود…">
+      <select id="fc"></select>
+      <button class="btn p" id="addP">+ صنف جديد</button>
+    </div>
+    <p class="note">أي تعديل بيتحفظ هنا على طول، بس مش هيظهر للزباين غير لما تدوس "حفظ ونشر". الأصناف اللي ليها نفس "النوع" في نفس القسم بتظهر في كارت واحد، والزبون بيختار منها.</p>
+    <div class="tbl"><table><thead><tr><th>الكود</th><th>القسم</th><th>النوع</th><th>الاسم</th><th>الاسم بالإنجليزي (اختياري)</th><th>السعر</th><th>كمية محدودة</th><th>الماركة</th><th>الموديلات</th><th></th></tr></thead><tbody id="pt"></tbody></table></div>
+    <div class="pg"><button class="btn" id="pv">السابق</button><span id="pi"></span><button class="btn" id="nx">التالي</button></div>
+  </section>
+  <section id="cats" hidden>
+    <div class="bar"><button class="btn p" id="addC">+ قسم جديد</button></div>
+    <div class="tbl"><table style="min-width:600px"><thead><tr><th>الكود</th><th>الاسم</th><th>الاسم بالإنجليزي</th><th>عدد الأصناف</th><th></th></tr></thead><tbody id="ct"></tbody></table></div>
+  </section>
+  <section id="ship" hidden>
+    <div class="bar"><button class="btn p" id="addS">+ محافظة</button></div>
+    <div class="tbl"><table style="min-width:600px"><thead><tr><th>المحافظة</th><th>بالإنجليزي</th><th>سعر الشحن</th><th></th></tr></thead><tbody id="st"></tbody></table></div>
+  </section>
+  <section id="txt" hidden>
+    <p class="note">ده كل الكلام اللي في الموقع. غيّر اللي انت عايزه، ولو سبت الخانة فاضية هيرجع للكلام الأصلي.</p>
+    <div class="txt" id="tt"></div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m, bad) { const t = $('toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); }
+
+// ---- read config + default data from the site itself ----
+const src = await (await fetch('./index.html', {cache: 'no-store'})).text();
+const FB = (() => { const m = src.match(/const FB = \{apiKey: '([^']*)', projectId: '([^']*)'\}/); return m ? {apiKey: m[1], projectId: m[2]} : {}; })();
+const line = re => { const m = src.match(re); return m ? JSON.parse(m[1]) : null; };
+const DEF = line(/\nconst D = (\{.*?\});\n/);
+DEF.X = line(/\nD\.X = (\{.*?\});\n/) || {};
+const LL = line(/\nconst L = (\{.*?\});\n/);
+const doc = new DOMParser().parseFromString(src, 'text/html');
+const TKEYS = [];
+doc.querySelectorAll('[data-i]').forEach(el => { if (!TKEYS.some(k => k.k === el.dataset.i)) TKEYS.push({k: el.dataset.i, ar: el.textContent.trim(), en: LL.STR[el.dataset.i] || ''}); });
+doc.querySelectorAll('[data-ip]').forEach(el => TKEYS.push({k: 'ph_' + el.dataset.ip, ar: el.getAttribute('placeholder') || '', en: LL.STR[el.dataset.ip] || '', ph: true}));
+
+if (!FB.projectId) { $('le').textContent = 'لوحة التحكم لسه متربطتش بـ Firebase.'; $('lb').disabled = true; return; }
+const BASE = `https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/site/`;
+
+// ---- auth (Firebase REST) ----
+let tok = JSON.parse(sessionStorage.getItem('drivix-admin') || 'null');
+async function signIn(email, password) {
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FB.apiKey, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email, password, returnSecureToken: true})});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || 'login');
+  tok = {id: j.idToken, rf: j.refreshToken, exp: Date.now() + (j.expiresIn - 60) * 1000}; sessionStorage.setItem('drivix-admin', JSON.stringify(tok));
+}
+async function idToken() {
+  if (tok && Date.now() < tok.exp) return tok.id;
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB.apiKey, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(tok.rf)});
+  const j = await r.json(); if (!r.ok) { logout(); throw new Error('session'); }
+  tok = {id: j.id_token, rf: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000}; sessionStorage.setItem('drivix-admin', JSON.stringify(tok)); return tok.id;
+}
+function logout() { sessionStorage.removeItem('drivix-admin'); tok = null; location.reload(); }
+const getDoc = async n => { const r = await fetch(BASE + n + '?key=' + FB.apiKey, {cache: 'no-store'}); if (!r.ok) return null; const j = await r.json(); return j.fields?.json ? JSON.parse(j.fields.json.stringValue) : null; };
+async function putDoc(n, obj) {
+  const r = await fetch(BASE + n + '?key=' + FB.apiKey, {method: 'PATCH', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + await idToken()}, body: JSON.stringify({fields: {json: {stringValue: JSON.stringify(obj)}, updated: {timestampValue: new Date().toISOString()}}})});
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || r.status); }
+}
+
+$('login').addEventListener('submit', async e => {
+  e.preventDefault(); $('lb').disabled = true; $('le').textContent = '';
+  try { await signIn($('em').value.trim(), $('pw').value); start(); }
+  catch (err) { $('le').textContent = /INVALID|PASSWORD|EMAIL/.test(err.message) ? 'الإيميل أو الباسورد غلط' : /TOO_MANY/.test(err.message) ? 'محاولات كتير، استنى شوية وجرب تاني' : 'حصلت مشكلة: ' + err.message; }
+  finally { $('lb').disabled = false; }
+});
+$('out').addEventListener('click', logout);
+
+// ---- data ----
+let D, TX, dirty = false;
+const mark = () => { dirty = true; $('dirty').hidden = false; };
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+async function start() {
+  $('login').hidden = true; $('app').hidden = false;
+  D = await getDoc('data') || structuredClone(DEF);
+  for (const k of ['P', 'C', 'S', 'M', 'B', 'X']) if (!D[k]) D[k] = structuredClone(DEF[k]);
+  D.C.forEach(c => { if (!c[3]) c[3] = LL.EN.C[c[0]] || ''; });
+  D.S.forEach((s, i) => { if (!s[2]) s[2] = LL.EN.S[i] || ''; });
+  TX = await getDoc('texts') || {};
+  fillCatSel(); renderP(); renderC(); renderS(); renderT();
+}
+
+// ---- products ----
+let page = 0; const PER = 50;
+const catName = c => (D.C.find(x => x[0] === c) || [, c])[1];
+function fillCatSel() { $('fc').innerHTML = '<option value="">كل الأقسام</option>' + D.C.map(c => `<option value="${esc(c[0])}">${esc(c[1])}</option>`).join(''); }
+const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+function rows() { const q = norm($('q').value.trim()), fc = $('fc').value; return D.P.filter(p => (!fc || p[1] === fc) && (!q || norm(p[0] + ' ' + p[2] + ' ' + p[3] + ' ' + (p[8] || '')).includes(q))); }
+function renderP() {
+  const R = rows(), pages = Math.max(1, Math.ceil(R.length / PER)); page = Math.min(page, pages - 1);
+  const types = [...new Set(D.P.map(p => p[2]).filter(Boolean))];
+  $('pt').innerHTML = R.slice(page * PER, page * PER + PER).map(p => {
+    const i = D.P.indexOf(p), br = D.B.find(b => b[0] === p[6]), ms = (p[7] || '').split(',').filter(Boolean);
+    return `<tr data-i="${i}">
+      <td class="c">${esc(p[0])}</td>
+      <td><select data-f="1">${D.C.map(c => `<option value="${esc(c[0])}"${c[0] === p[1] ? ' selected' : ''}>${esc(c[1])}</option>`).join('')}</select></td>
+      <td><input data-f="2" value="${esc(p[2])}" list="types"></td>
+      <td><input data-f="3" value="${esc(p[3])}"></td>
+      <td><input data-f="8" value="${esc(p[8] || '')}" dir="ltr" placeholder="تلقائي"></td>
+      <td><input data-f="4" type="number" min="0" step="5" value="${esc(p[4])}" style="width:100px"></td>
+      <td style="text-align:center"><input data-f="5" type="checkbox" ${p[5] ? 'checked' : ''} style="width:20px;min-height:20px;margin-top:10px"></td>
+      <td><select data-f="6"><option value="">كل العربيات</option>${D.B.map(b => `<option value="${esc(b[0])}"${b[0] === p[6] ? ' selected' : ''}>${esc(b[1])}</option>`).join('')}</select></td>
+      <td>${br && br[2].length ? `<select data-f="7" multiple title="Ctrl + كليك لاختيار أكتر من موديل">${br[2].map(m => `<option value="${esc(m[0])}"${ms.includes(m[0]) ? ' selected' : ''}>${esc(m[1])}</option>`).join('')}</select>` : '<span class="note">كل موديلات الماركة</span>'}</td>
+      <td><button class="x" data-del="${i}">مسح</button></td></tr>`;
+  }).join('') + `<datalist id="types">${types.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+  $('pi').textContent = `${R.length} صنف · صفحة ${page + 1} من ${pages}`;
+  $('pv').disabled = page === 0; $('nx').disabled = page >= pages - 1;
+}
+$('pt').addEventListener('change', e => {
+  const el = e.target, tr = el.closest('tr[data-i]'); if (!tr || !el.dataset.f) return;
+  const p = D.P[+tr.dataset.i], f = +el.dataset.f;
+  if (f === 4) p[4] = Math.max(0, Number(el.value) || 0);
+  else if (f === 5) p[5] = el.checked ? 1 : 0;
+  else if (f === 7) p[7] = [...el.selectedOptions].map(o => o.value).join(',');
+  else if (f === 8) { if (el.value.trim()) p[8] = el.value.trim(); else p.length = Math.min(p.length, 8); }
+  else p[f] = el.value.trim();
+  if (f === 6) { p[7] = ''; renderP(); }
+  mark();
+});
+$('pt').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const p = D.P[+b.dataset.del]; if (!confirm('تمسح "' + p[3] + '"؟ (المسح بيتنفذ على الموقع لما تدوس حفظ ونشر)')) return;
+  D.P.splice(+b.dataset.del, 1); mark(); renderP(); renderC();
+});
+$('addP').addEventListener('click', () => {
+  const c = $('fc').value || D.C[0][0];
+  const n = Math.max(0, ...D.P.filter(p => p[1] === c).map(p => +p[0].split('-')[1] || 0)) + 1;
+  D.P.unshift([c + '-' + String(n).padStart(3, '0'), c, '', 'صنف جديد', 0, 0, '', '']);
+  $('q').value = ''; page = 0; mark(); renderP(); renderC();
+  const f = $('pt').querySelector('input[data-f="3"]'); f.focus(); f.select();
+});
+$('q').addEventListener('input', () => { page = 0; renderP(); });
+$('fc').addEventListener('change', () => { page = 0; renderP(); });
+$('pv').addEventListener('click', () => { page--; renderP(); scrollTo(0, 0); });
+$('nx').addEventListener('click', () => { page++; renderP(); scrollTo(0, 0); });
+
+// ---- categories ----
+function renderC() {
+  $('ct').innerHTML = D.C.map((c, i) => { const n = D.P.filter(p => p[1] === c[0]).length; return `<tr data-i="${i}"><td class="c">${esc(c[0])}</td><td><input data-f="1" value="${esc(c[1])}"></td><td><input data-f="3" value="${esc(c[3] || '')}" dir="ltr"></td><td class="c">${n}</td><td>${n ? '' : `<button class="x" data-del="${i}">مسح</button>`}</td></tr>`; }).join('');
+}
+$('ct').addEventListener('change', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; D.C[+tr.dataset.i][+e.target.dataset.f] = e.target.value.trim(); mark(); fillCatSel(); renderP(); });
+$('ct').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; D.C.splice(+b.dataset.del, 1); mark(); fillCatSel(); renderC(); });
+$('addC').addEventListener('click', () => {
+  const code = String(Math.max(0, ...D.C.map(c => +c[0] || 0)) + 1).padStart(2, '0');
+  D.C.push([code, 'قسم جديد', [], '']); mark(); fillCatSel(); renderC();
+  toast('القسم الجديد مش هيظهر في الموقع غير لما تضيف فيه أصناف');
+});
+
+// ---- shipping ----
+function renderS() { $('st').innerHTML = D.S.map((s, i) => `<tr data-i="${i}"><td><input data-f="0" value="${esc(s[0])}"></td><td><input data-f="2" value="${esc(s[2] || '')}" dir="ltr"></td><td><input data-f="1" type="number" min="0" step="5" value="${esc(s[1])}" style="width:120px"></td><td><button class="x" data-del="${i}">مسح</button></td></tr>`).join(''); }
+$('st').addEventListener('change', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; const f = +e.target.dataset.f; D.S[+tr.dataset.i][f] = f === 1 ? Math.max(0, Number(e.target.value) || 0) : e.target.value.trim(); mark(); });
+$('st').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; D.S.splice(+b.dataset.del, 1); mark(); renderS(); });
+$('addS').addEventListener('click', () => { D.S.push(['محافظة جديدة', 100, '']); mark(); renderS(); });
+
+// ---- texts ----
+function renderT() {
+  $('tt').innerHTML = TKEYS.map(t => { const o = TX[t.k] || {}; return `<div class="tr" data-k="${esc(t.k)}"><code>${esc(t.k)}</code><label>عربي<textarea data-l="ar" rows="2" placeholder="${esc(t.ar)}">${esc(o.ar || '')}</textarea></label><label>English<textarea data-l="en" rows="2" dir="ltr" placeholder="${esc(t.en)}">${esc(o.en || '')}</textarea></label></div>`; }).join('');
+}
+$('tt').addEventListener('input', e => {
+  const row = e.target.closest('[data-k]'); if (!row) return; const k = row.dataset.k, l = e.target.dataset.l, v = e.target.value.trim();
+  TX[k] = TX[k] || {}; if (v) TX[k][l] = v; else delete TX[k][l]; if (!Object.keys(TX[k]).length) delete TX[k]; mark();
+});
+
+// ---- tabs + save ----
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')); ['prod', 'cats', 'ship', 'txt'].forEach(s => $(s).hidden = s !== b.dataset.t); });
+$('save').addEventListener('click', async () => {
+  const bad = D.P.find(p => !p[3] || !p[2] || !(p[4] > 0));
+  if (bad && !confirm('فيه صنف ناقص (الاسم أو النوع أو السعر): "' + (bad[3] || bad[0]) + '". تنشر برضه؟')) return;
+  const b = $('save'); b.disabled = true; b.textContent = 'جاري النشر…';
+  try { await putDoc('data', D); await putDoc('texts', TX); dirty = false; $('dirty').hidden = true; toast('اتنشر ✓ التعديلات ظهرت على الموقع'); }
+  catch (err) { toast('ماتنشرش: ' + err.message, true); }
+  finally { b.disabled = false; b.textContent = 'حفظ ونشر على الموقع'; }
+});
+
+if (tok) { try { await idToken(); start(); } catch (e) {} }
+})();
+</script>
+</body>
+</html>
